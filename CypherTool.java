@@ -1,6 +1,18 @@
 import java.util.Scanner;
 
 public class CypherTool {
+
+    public static class InputData {
+    public String operation;
+    public String cypher;
+    public String message;
+
+    public InputData(String operation, String cypher, String message) {
+        this.operation = operation;
+        this.cypher = cypher;
+        this.message = message;
+    }
+}
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -8,55 +20,35 @@ public class CypherTool {
         System.out.println("Type 'exit' at any prompt to quit.\n");
 
         while (true) {
-            System.out.println("Select operation:");
-            System.out.println("1. Encrypt");
-            System.out.println("2. Decrypt");
-            System.out.print("> ");
-            String operation = scanner.nextLine().trim();
 
-            if (operation.equalsIgnoreCase("exit")) break;
+            InputData input = getInput();
+            if (input == null) break;
 
-            if (!operation.equals("1") && !operation.equals("2")) {
-                System.out.println("Invalid input. Please enter 1 or 2.\n");
-                continue;
-            }
-
-            System.out.println("\nSelect cypher:");
-            System.out.println("1. ROT13");
-            System.out.println("2. Atbash");
-            System.out.println("3. Caesar Cipher (shift of 3)");
-            System.out.print("> ");
-            String cypher = scanner.nextLine().trim();
-
-            if (cypher.equalsIgnoreCase("exit")) break;
-
-            if (!cypher.equals("1") && !cypher.equals("2") && !cypher.equals("3")) {
-                System.out.println("Invalid input. Please enter 1, 2, or 3.\n");
-                continue;
-            }
-
-            System.out.println("\nEnter the message:");
-            System.out.print("> ");
-            String message = scanner.nextLine().trim();
-
-            if (message.equalsIgnoreCase("exit")) break;
-
-            if (message.isEmpty()) {
-                System.out.println("Invalid input. Message cannot be empty.\n");
-                continue;
-            }
-
+            String operation = input.operation;
+            String cypher = input.cypher;
+            String message = input.message;
+            
             boolean encrypt = operation.equals("1");
             String result = "";
 
             switch (cypher) {
                 case "1":
-                    result = encryptRot13(message);
-                    System.out.println("\nEncrypted message (ROT13): " + result);
+                    if(encrypt) {
+                        result = encryptRot13(message);
+                        System.out.println("\nEncrypted message (ROT13): " + result);
+                    } else {
+                        result = decryptRot13(message);
+                        System.out.println ("\nDecrypted message (ROT13): " + result);
+                    }
                     break;
                 case "2":
-                    result = encryptAtbash(message);
-                    System.out.println("\nEncrypted message (Atbash): " + result);
+                    if (encrypt) {
+                        result = encryptAtbash(message);
+                        System.out.println("\nEncrypted message (Atbash): " + result);
+                    } else {
+                        result = decryptAtbash(message);
+                        System.out.println("\nDecrypted message (Atbash): " + result);
+                    }
                     break;
                 case "3":
                     if (encrypt) {
@@ -75,6 +67,48 @@ public class CypherTool {
         System.out.println("Goodbye!");
         scanner.close();
     }
+
+    public static InputData getInput() {
+    Scanner scanner = new Scanner(System.in);
+
+    String operation = "";
+    while (true) {
+        System.out.println("Select operation:\n1. Encrypt\n2. Decrypt");
+        System.out.print("> ");
+        operation = scanner.nextLine().trim();
+
+        if (operation.equalsIgnoreCase("exit")) return null;
+        if (operation.equals("1") || operation.equals("2")) break;
+
+        System.out.println("Invalid input. Please enter 1 or 2.\n");
+    }
+
+    String cypher = "";
+    while (true) {
+        System.out.println("\nSelect cypher:\n1. ROT13\n2. Atbash\n3. Caesar Cipher (shift of 3)");
+        System.out.print("> ");
+        cypher = scanner.nextLine().trim();
+
+        if (cypher.equalsIgnoreCase("exit")) return null;
+        if (cypher.equals("1") || cypher.equals("2") || cypher.equals("3")) break;
+
+        System.out.println("Invalid input. Please enter 1, 2, or 3.\n");
+    }
+
+    String message = "";
+    while (true) {
+        System.out.println("\nEnter the message:");
+        System.out.print("> ");
+        message = scanner.nextLine().trim();
+
+        if (message.equalsIgnoreCase("exit")) return null;
+        if (!message.isEmpty()) break;
+
+        System.out.println("Invalid input. Message cannot be empty.\n");
+    }
+
+    return new InputData(operation, cypher, message);
+}
 
     public static String encryptRot13(String s) {
         StringBuilder result = new StringBuilder();
