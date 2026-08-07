@@ -1,8 +1,8 @@
 package sprint;
 
 public class Factorial {
-    
-    public static long calculateFactorial(int n) {
+
+    public int calculateFactorial(int n) {
         if (n < 0) {
             return 0;
         }
