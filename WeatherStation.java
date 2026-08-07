@@ -1,3 +1,5 @@
+package sprint;
+
 import java.util.*;
 
 public class WeatherStation {
@@ -90,7 +92,12 @@ public class WeatherStation {
                 if (value == Math.floor(value)) {
                     result.append(String.format("%.1f", value));
                 } else {
-                    result.append(value.toString());
+                    // Remove trailing zeros if they exist
+                    String formatted = Double.toString(value);
+                    if (formatted.contains(".")) {
+                        formatted = formatted.replaceAll("0*$", "").replaceAll("\\.$", "");
+                    }
+                    result.append(formatted);
                 }
             }
             count++;
@@ -105,3 +112,6 @@ public class WeatherStation {
         }
     }
 }
+  
+   
+    
