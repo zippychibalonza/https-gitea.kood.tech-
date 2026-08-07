@@ -82,15 +82,10 @@ public class WeatherStation {
      */
     public String getState() {
         StringBuilder result = new StringBuilder();
-        boolean first = true;
 
         for (Map.Entry<Integer, String> entry : ID_TO_KEY.entrySet()) {
-            if (!first) {
-                result.append("\n");
-            }
-            first = false;
-
             result.append(entry.getValue()).append(":").append(formatValue(state.get(entry.getKey())));
+            result.append("\n");
         }
 
         return result.toString();
