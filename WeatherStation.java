@@ -1,223 +1,145 @@
 package sprint;
 
-import java.util.*;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class WeatherStation {
-    // Store state for all data points
-    private Double airTemp;
-    private Double airPressure;
-    private Double precipitation;
-    private Double windSpeed;
-    private Double windDirection;
-    private Double humidity;
-    private Double dewPoint;
-    private Double soilMoisture;
-    private Double cloudCover;
-    
-    // Map to convert IDs to field setters
-    private final Map<Integer, FieldSetter> updateMap;
-    
-    // Functional interface for updating fields
-    @FunctionalInterface
-    private interface FieldSetter {
-        void set(Double value);
+
+    // Single source of truth: ID -> key, in the order the state must be reported.
+    // Add/remove a data point here only - nowhere else needs to change.
+    private static final Map<Integer, String> ID_TO_KEY = new LinkedHashMap<>();
+    static {
+        ID_TO_KEY.put(1, "airTemp");
+        ID_TO_KEY.put(2, "airPressure");
+        ID_TO_KEY.put(7, "precipitation");
+        ID_TO_KEY.put(11, "windSpeed");
+        ID_TO_KEY.put(12, "windDirection");
+        ID_TO_KEY.put(13, "humidity");
+        ID_TO_KEY.put(14, "dewPoint");
+        ID_TO_KEY.put(15, "soilMoisture");
+        ID_TO_KEY.put(22, "cloudCover");
     }
-    
+
+    private final Map<Integer, Double> state = new LinkedHashMap<>();
+
     public WeatherStation() {
-        // Initialize all fields to NULL (null)
         clearState();
-        
-        // Build the update mapping
-        updateMap = new HashMap<>();
-        updateMap.put(1, value -> this.airTemp = value);
-        updateMap.put(2, value -> this.airPressure = value);
-        updateMap.put(7, value -> this.precipitation = value);
-        updateMap.put(11, value -> this.windSpeed = value);
-        updateMap.put(12, value -> this.windDirection = value);
-        updateMap.put(13, value -> this.humidity = value);
-        updateMap.put(14, value -> this.dewPoint = value);
-        updateMap.put(15, value -> this.soilMoisture = value);
-        updateMap.put(22, value -> this.cloudCover = value);
     }
-    
+
+    /**
+     * Applies a (possibly multi-line) CSV update message. Unknown/retired IDs
+     * and malformed lines are silently ignored, per spec.
+     */
     public void updateState(String message) {
         if (message == null || message.isEmpty()) {
             return;
         }
-        
-        // Split by newline to handle batch updates
-        String[] lines = message.split("\n");
-        
-        for (String line : lines) {
-            if (line.trim().isEmpty()) {
+
+        for (String rawLine : message.split("\n")) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) {
                 continue;
             }
-            
-            // Split by comma to get ID and value
-            String[] parts = line.split(",");
-            if (parts.length != 2) {
+
+            int commaIndex = line.indexOf(',');
+            if (commaIndex < 0) {
                 continue;
             }
-            
+
+            String idPart = line.substring(0, commaIndex).trim();
+            String valuePart = line.substring(commaIndex + 1).trim();
+
+            int id;
             try {
-                int id = Integer.parseInt(parts[0].trim());
-                
-                // Check if this ID is still in use
-                if (!updateMap.containsKey(id)) {
-                    continue; // Ignore old/unused IDs
-                }
-                
-                String valueStr = parts[1].trim();
-                Double value;
-                
-                if (valueStr.equalsIgnoreCase("NULL")) {
-                    value = null;
-                } else {
-                    value = Double.parseDouble(valueStr);
-                }
-                
-                // Update the appropriate field
-                updateMap.get(id).set(value);
-                
+                id = Integer.parseInt(idPart);
             } catch (NumberFormatException e) {
-                // Invalid input, skip this line
+                continue; // not a valid ID, skip this line
+            }
+
+            // Ignore IDs which are no longer in use
+            if (!ID_TO_KEY.containsKey(id)) {
                 continue;
             }
+
+            Double value;
+            if (valuePart.equalsIgnoreCase("NULL")) {
+                value = null;
+            } else {
+                try {
+                    value = Double.parseDouble(valuePart);
+                } catch (NumberFormatException e) {
+                    continue; // not a valid float, skip this line
+                }
+            }
+
+            state.put(id, value);
         }
     }
-    
+
+    /**
+     * Returns the full known state, one "key:value" pair per line, ordered by ID.
+     */
     public String getState() {
         StringBuilder result = new StringBuilder();
-        
-        // Order matters - must be in ID order
-        result.append("airTemp:").append(formatValue(airTemp));
-        result.append("\nairPressure:").append(formatValue(airPressure));
-        result.append("\nprecipitation:").append(formatValue(precipitation));
-        result.append("\nwindSpeed:").append(formatValue(windSpeed));
-        result.append("\nwindDirection:").append(formatValue(windDirection));
-        result.append("\nhumidity:").append(formatValue(humidity));
-        result.append("\ndewPoint:").append(formatValue(dewPoint));
-        result.append("\nsoilMoisture:").append(formatValue(soilMoisture));
-        result.append("\ncloudCover:").append(formatValue(cloudCover));
-        
-        return result.toString();
-    }
-    
-    private String formatValue(Double value) {
-        if (value == null) {
-            return "NULL";
-        }
-        
-        // Check if it's a whole number
-        if (value == Math.floor(value)) {
-            return String.format("%.1f", value);
-        }
-        
-        // For non-whole numbers, remove trailing zeros
-        String formatted = Double.toString(value);
-        if (formatted.contains(".")) {
-            formatted = formatted.replaceAll("0*$", "").replaceAll("\\.$", "");
-        }
-        return formatted;
-    }
-    
-    public void clearState() {
-        airTemp = null;
-        airPressure = null;
-        precipitation = null;
-        windSpeed = null;
-        windDirection = null;
-        humidity = null;
-        dewPoint = null;
-        soilMoisture = null;
-        cloudCover = null;
-    }
-}
-    }
-    
-    public void updateState(String message) {
-        if (message == null || message.isEmpty()) {
-            return;
-        }
-        
-        // Split by newline to handle batch updates
-        String[] lines = message.split("\n");
-        
-        for (String line : lines) {
-            if (line.trim().isEmpty()) {
-                continue;
-            }
-            
-            // Split by comma to get ID and value
-            String[] parts = line.split(",");
-            if (parts.length != 2) {
-                continue;
-            }
-            
-            try {
-                int id = Integer.parseInt(parts[0].trim());
-                
-                // Check if this ID is still in use
-                if (!ID_TO_KEY.containsKey(id)) {
-                    continue; // Ignore old/unused IDs
-                }
-                
-                String valueStr = parts[1].trim();
-                
-                if (valueStr.equalsIgnoreCase("NULL")) {
-                    state.put(id, null);
-                } else {
-                    double value = Double.parseDouble(valueStr);
-                    state.put(id, value);
-                }
-            } catch (NumberFormatException e) {
-                // Invalid input, skip this line
-                continue;
-            }
-        }
-    }
-    
-    public String getState() {
-        StringBuilder result = new StringBuilder();
-        int count = 0;
-        
+        boolean first = true;
+
         for (Map.Entry<Integer, String> entry : ID_TO_KEY.entrySet()) {
-            int id = entry.getKey();
-            String key = entry.getValue();
-            Double value = state.get(id);
-            
-            if (count > 0) {
+            if (!first) {
                 result.append("\n");
             }
-            
-            result.append(key).append(":");
-            if (value == null) {
-                result.append("NULL");
-            } else {
-                // Format as decimal without trailing zeros
-                if (value == Math.floor(value)) {
-                    result.append(String.format("%.1f", value));
-                } else {
-                    // Remove trailing zeros if they exist
-                    String formatted = Double.toString(value);
-                    if (formatted.contains(".")) {
-                        formatted = formatted.replaceAll("0*$", "").replaceAll("\\.$", "");
-                    }
-                    result.append(formatted);
-                }
-            }
-            count++;
+            first = false;
+
+            result.append(entry.getValue()).append(":").append(formatValue(state.get(entry.getKey())));
         }
-        
+
         return result.toString();
     }
-    
+
+    /**
+     * Resets every known data point back to NULL.
+     */
     public void clearState() {
+        state.clear();
         for (Integer id : ID_TO_KEY.keySet()) {
             state.put(id, null);
         }
     }
+
+    /**
+     * Formats a value as a float string with no unnecessary trailing zeros,
+     * but always at least one decimal place (e.g. 0.0, 15.5, 1008.0).
+     * Uses BigDecimal.valueOf (not `new BigDecimal(double)`) so we format the
+     * shortest decimal that round-trips the double, avoiding both binary
+     * floating-point noise and regex-based string surgery.
+     */
+    private String formatValue(Double value) {
+        if (value == null) {
+            return "NULL";
+        }
+
+        BigDecimal bd = BigDecimal.valueOf(value);
+
+        // stripTrailingZeros() on zero is unreliable across JDK versions, so
+        // handle it explicitly.
+        if (bd.compareTo(BigDecimal.ZERO) == 0) {
+            return "0.0";
+        }
+
+        bd = bd.stripTrailingZeros();
+        if (bd.scale() < 1) {
+            bd = bd.setScale(1);
+        }
+
+        return bd.toPlainString();
+    }
 }
+  
+      
+            
+   
+       
+
   
    
     
